@@ -1,0 +1,968 @@
+(() => {
+  const CATS = [
+    { id: 'hvac',        label: 'HVAC',               key: 'craft',      value: 'hvac',            q: 'HVAC contractors' },
+    { id: 'dentist',     label: 'Dental Clinics',     key: 'amenity',    value: 'dentist',         q: 'dental clinics' },
+    { id: 'lawyer',      label: 'Law Firms',          key: 'office',     value: 'lawyer',          q: 'law firms' },
+    { id: 'plumber',     label: 'Plumbers',           key: 'craft',      value: 'plumber',         q: 'plumbers' },
+    { id: 'electrician', label: 'Electricians',       key: 'craft',      value: 'electrician',     q: 'electricians' },
+    { id: 'roofer',      label: 'Roofers',            key: 'craft',      value: 'roofer',          q: 'roofing contractors' },
+    { id: 'carpenter',   label: 'Carpenters',         key: 'craft',      value: 'carpenter',       q: 'carpenters' },
+    { id: 'painter',     label: 'Painters',           key: 'craft',      value: 'painter',         q: 'painting contractors' },
+    { id: 'auto',        label: 'Auto Repair',        key: 'shop',       value: 'car_repair',      q: 'auto repair shops' },
+    { id: 'carwash',     label: 'Car Washes',         key: 'amenity',    value: 'car_wash',        q: 'car washes' },
+    { id: 'tyres',       label: 'Tyre Shops',         key: 'shop',       value: 'tyres',           q: 'tyre shops' },
+    { id: 'hair',        label: 'Hair Salons',        key: 'shop',       value: 'hairdresser',     q: 'hair salons' },
+    { id: 'beauty',      label: 'Beauty Salons',      key: 'shop',       value: 'beauty',          q: 'beauty salons' },
+    { id: 'physio',      label: 'Physiotherapists',   key: 'healthcare', value: 'physiotherapist', q: 'physiotherapists' },
+    { id: 'optician',    label: 'Opticians',          key: 'shop',       value: 'optician',        q: 'opticians' },
+    { id: 'vet',         label: 'Veterinarians',      key: 'amenity',    value: 'veterinary',      q: 'veterinary clinics' },
+    { id: 'pet',         label: 'Pet Grooming',       key: 'shop',       value: 'pet_grooming',    q: 'pet grooming' },
+    { id: 'gym',         label: 'Gyms & Fitness',     key: 'leisure',    value: 'fitness_centre',  q: 'gyms' },
+    { id: 'restaurant',  label: 'Restaurants',        key: 'amenity',    value: 'restaurant',      q: 'restaurants' },
+    { id: 'cafe',        label: 'Cafés',              key: 'amenity',    value: 'cafe',            q: 'cafes' },
+    { id: 'bakery',      label: 'Bakeries',           key: 'shop',       value: 'bakery',          q: 'bakeries' },
+    { id: 'florist',     label: 'Florists',           key: 'shop',       value: 'florist',         q: 'florists' },
+    { id: 'tailor',      label: 'Tailors',            key: 'shop',       value: 'tailor',          q: 'tailors' },
+    { id: 'drycleaner',  label: 'Dry Cleaners',       key: 'shop',       value: 'dry_cleaning',    q: 'dry cleaners' },
+    { id: 'locksmith',   label: 'Locksmiths',         key: 'shop',       value: 'locksmith',       q: 'locksmiths' },
+    { id: 'accountant',  label: 'Accountants',        key: 'office',     value: 'accountant',      q: 'accountants' },
+    { id: 'realestate',  label: 'Real Estate Agents', key: 'office',     value: 'estate_agent',    q: 'real estate agents' },
+    { id: 'insurance',   label: 'Insurance Agents',   key: 'office',     value: 'insurance',       q: 'insurance agents' },
+    { id: 'guesthouse',  label: 'Guest Houses',       key: 'tourism',    value: 'guest_house',     q: 'guest houses' },
+    { id: 'ngo',         label: 'NGOs',               key: 'office',     value: 'ngo',             q: 'nonprofit organizations' },
+    { id: 'church',      label: 'Churches',           key: 'amenity',    value: 'place_of_worship',q: 'churches' }
+  ];
+
+  const STATUSES = ['New', 'Contacted', 'Replied', 'Not interested', 'Won'];
+  const STORE_KEY = 'leadfinder:v1';
+  const DEFAULT_TPL = "Hi {name}, I noticed your business doesn't have a website yet. Customers searching for {category} in {location} often can't find a site to call, book, or learn about your services. I build simple, mobile-friendly websites quickly and affordably. Would you be open to a short chat this week?";
+
+  const CUSTOM = '__custom';
+  const GEO = {
+    'North America': {
+      'United States': ['Houston, Texas, USA', 'Atlanta, Georgia, USA', 'Dallas, Texas, USA', 'Los Angeles, California, USA', 'New York, New York, USA', 'Chicago, Illinois, USA', 'Miami, Florida, USA', 'Phoenix, Arizona, USA'],
+      'Canada': ['Toronto, Ontario, Canada', 'Vancouver, British Columbia, Canada', 'Montreal, Quebec, Canada', 'Calgary, Alberta, Canada'],
+      'Mexico': ['Mexico City, Mexico', 'Guadalajara, Jalisco, Mexico', 'Monterrey, Nuevo León, Mexico']
+    },
+    'Europe': {
+      'Germany': ['Berlin, Germany', 'Munich, Germany', 'Hamburg, Germany', 'Frankfurt, Germany'],
+      'United Kingdom': ['London, United Kingdom', 'Manchester, United Kingdom', 'Birmingham, United Kingdom', 'Leeds, United Kingdom', 'Glasgow, Scotland, United Kingdom'],
+      'Ireland': ['Dublin, Ireland', 'Cork, Ireland'],
+      'France': ['Paris, France', 'Lyon, France', 'Marseille, France'],
+      'Spain': ['Madrid, Spain', 'Barcelona, Spain', 'Valencia, Spain'],
+      'Italy': ['Rome, Italy', 'Milan, Italy', 'Naples, Italy'],
+      'Netherlands': ['Amsterdam, Netherlands', 'Rotterdam, Netherlands'],
+      'Poland': ['Warsaw, Poland', 'Kraków, Poland'],
+      'Sweden': ['Stockholm, Sweden', 'Gothenburg, Sweden']
+    },
+    'Asia': {
+      'Qatar': ['Doha, Qatar', 'Al Wakrah, Qatar', 'Al Khor, Qatar'],
+      'Kuwait': ['Kuwait City, Kuwait', 'Hawalli, Kuwait', 'Salmiya, Kuwait'],
+      'United Arab Emirates': ['Dubai, United Arab Emirates', 'Abu Dhabi, United Arab Emirates', 'Sharjah, United Arab Emirates'],
+      'Saudi Arabia': ['Riyadh, Saudi Arabia', 'Jeddah, Saudi Arabia', 'Dammam, Saudi Arabia'],
+      'Bahrain': ['Manama, Bahrain'],
+      'Oman': ['Muscat, Oman'],
+      'India': ['Mumbai, India', 'Delhi, India', 'Bengaluru, India', 'Chennai, India']
+    },
+    'Africa': {
+      'Ghana': ['Accra, Ghana', 'Kumasi, Ghana', 'Takoradi, Ghana', 'Tamale, Ghana'],
+      'Nigeria': ['Lagos, Nigeria', 'Abuja, Nigeria', 'Port Harcourt, Nigeria'],
+      'Kenya': ['Nairobi, Kenya', 'Mombasa, Kenya'],
+      'South Africa': ['Johannesburg, South Africa', 'Cape Town, South Africa', 'Durban, South Africa'],
+      'Egypt': ['Cairo, Egypt', 'Alexandria, Egypt']
+    },
+    'South America': {
+      'Brazil': ['São Paulo, Brazil', 'Rio de Janeiro, Brazil', 'Belo Horizonte, Brazil'],
+      'Argentina': ['Buenos Aires, Argentina', 'Córdoba, Argentina'],
+      'Colombia': ['Bogotá, Colombia', 'Medellín, Colombia'],
+      'Chile': ['Santiago, Chile', 'Valparaíso, Chile']
+    },
+    'Oceania': {
+      'Australia': ['Sydney, Australia', 'Melbourne, Australia', 'Brisbane, Australia', 'Perth, Australia'],
+      'New Zealand': ['Auckland, New Zealand', 'Wellington, New Zealand']
+    }
+  };
+
+  const $ = id => document.getElementById(id);
+  let leads = [];
+  let activeFilter = 'without';
+
+  // ---------- Niche dropdown ----------
+
+  function initNiches() {
+    const sel = $('niche');
+    sel.replaceChildren();
+    CATS.forEach(c => sel.append(new Option(c.label, c.id)));
+    sel.append(new Option('All niches (slower)', '__all'));
+    sel.value = 'hvac';
+    sel.addEventListener('change', updateQueryPreview);
+  }
+
+  function selectedCats() {
+    const val = $('niche').value;
+    if (val === '__all') return CATS;
+    const match = CATS.find(c => c.id === val);
+    return match ? [match] : [];
+  }
+
+  function currentMapsQuery() {
+    const cats = selectedCats();
+    const loc = $('loc').value.trim();
+    const nicheText = cats.length === 1 ? cats[0].q : 'local businesses';
+    return loc ? `${nicheText} in ${loc}` : nicheText;
+  }
+
+  function updateQueryPreview() {
+    const el = $('queryPreview');
+    if (el) el.textContent = `Maps query: "${currentMapsQuery()}"`;
+  }
+
+  // ---------- Location dropdowns ----------
+
+  function fillSelect(sel, options, placeholder) {
+    sel.replaceChildren(new Option(placeholder, ''));
+    options.forEach(([value, text]) => sel.append(new Option(text, value)));
+  }
+
+  function setLoc(value) {
+    $('loc').value = value;
+    updateQueryPreview();
+  }
+
+  function onContinent() {
+    const c = $('continent').value;
+    fillSelect($('country'), c ? Object.keys(GEO[c]).map(n => [n, n]) : [], 'Select a country');
+    $('country').disabled = !c;
+    fillSelect($('city'), [], 'Select a city');
+    $('city').disabled = true;
+    $('customCity').hidden = true;
+    $('customCity').disabled = true;
+    setLoc('');
+  }
+
+  function onCountry() {
+    const c = $('continent').value;
+    const k = $('country').value;
+    const cities = k ? GEO[c][k].map(name => [name, name]) : [];
+    fillSelect($('city'), [...cities, [CUSTOM, 'Other town (type it below)']], 'Select a city');
+    $('city').disabled = !k;
+    $('customCity').hidden = true;
+    $('customCity').disabled = true;
+    setLoc('');
+  }
+
+  function setCustomLoc() {
+    if ($('city').value !== CUSTOM) return;
+    const town = $('customCity').value.trim();
+    const country = $('country').value;
+    setLoc(town && country ? `${town}, ${country}` : '');
+  }
+
+  function onCity() {
+    const v = $('city').value;
+    const isCustom = v === CUSTOM;
+    $('customCity').hidden = !isCustom;
+    $('customCity').disabled = !isCustom;
+    if (isCustom) {
+      setCustomLoc();
+      $('customCity').focus();
+    } else {
+      setLoc(v);
+    }
+  }
+
+  function initGeo() {
+    const cont = $('continent');
+    cont.replaceChildren(new Option('Select a continent', ''));
+    Object.keys(GEO).forEach(c => cont.append(new Option(c, c)));
+    cont.addEventListener('change', onContinent);
+    $('country').addEventListener('change', onCountry);
+    $('city').addEventListener('change', onCity);
+    $('customCity').addEventListener('input', setCustomLoc);
+    cont.value = 'North America';
+    onContinent();
+    $('country').value = 'United States';
+    onCountry();
+    $('city').value = 'Houston, Texas, USA';
+    onCity();
+  }
+
+  // ---------- Status & Source toggles ----------
+
+  function setStatus(msg, isErr = false) {
+    const s = $('status');
+    s.textContent = msg;
+    s.className = isErr ? 'err' : '';
+  }
+
+  function syncSourceUI() {
+    const src = $('source').value;
+    $('keyWrap').hidden = src !== 'google';
+    $('gkey').disabled = src !== 'google';
+    $('csvImportWrap').hidden = src !== 'csv';
+    $('go').textContent = src === 'csv' ? 'Filter CSV (website = empty)' : 'Search leads';
+  }
+
+  $('source').addEventListener('change', syncSourceUI);
+
+  // ---------- OpenStreetMap ----------
+
+  function addressOf(t) {
+    const street = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ');
+    const line = [street, t['addr:city'], t['addr:state'], t['addr:postcode']].filter(Boolean).join(', ');
+    return line || t['addr:full'] || '';
+  }
+
+  function fromOSM(el, cats) {
+    const t = el.tags || {};
+    const cat = cats.find(c => t[c.key] === c.value);
+    return {
+      name: t.name || '',
+      category: cat ? cat.label : '',
+      address: addressOf(t),
+      phone: t.phone || t['contact:phone'] || t['contact:mobile'] || t.mobile || t['contact:whatsapp'] || '',
+      website: t.website || t['contact:website'] || t.url || '',
+      instagram: t.instagram || t['contact:instagram'] || '',
+      source: 'OpenStreetMap',
+      reviews: '',
+      mapsUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`
+    };
+  }
+
+  const OVERPASS_ENDPOINTS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter'
+  ];
+
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  function extractXmlError(text) {
+    const m = text.match(/<remark>([\s\S]*?)<\/remark>/i) ||
+              text.match(/<error>([\s\S]*?)<\/error>/i) ||
+              text.match(/<p>([\s\S]*?)<\/p>/i);
+    if (!m) return '';
+    return m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function parseOsmXml(text) {
+    if (typeof DOMParser === 'undefined' || !/<(node|way|relation)\b/i.test(text)) return null;
+    const doc = new DOMParser().parseFromString(text, 'text/xml');
+    if (doc.querySelector('parsererror')) return null;
+    const elements = [];
+    doc.querySelectorAll('osm > node, osm > way, osm > relation').forEach(el => {
+      const tags = {};
+      el.querySelectorAll(':scope > tag').forEach(t => {
+        const k = t.getAttribute('k');
+        if (k) tags[k] = t.getAttribute('v') || '';
+      });
+      elements.push({ type: el.tagName, id: el.getAttribute('id') || '', tags });
+    });
+    return elements;
+  }
+
+  async function geocode(query) {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`);
+    const text = await r.text();
+    if (!r.ok) throw new Error(`Location lookup failed (${r.status}). Try again shortly.`);
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      const msg = extractXmlError(text);
+      throw new Error(msg ? `Location lookup error: ${msg}` : 'Location lookup returned an unexpected response. Try again shortly.');
+    }
+    if (!Array.isArray(data) || !data.length) throw new Error(`Couldn't find "${query}". Add a state or country.`);
+    const match = data.find(d => d.class === 'boundary' || d.class === 'place') || data[0];
+    const [south, north, west, east] = match.boundingbox.map(Number);
+    return { south, north, west, east, area: (north - south) * (east - west) };
+  }
+
+  function splitBBox(bbox, maxSpan = 0.22, maxGrid = 5) {
+    const latSpan = Math.max(0.001, bbox.north - bbox.south);
+    const lonSpan = Math.max(0.001, bbox.east - bbox.west);
+    const ny = Math.min(maxGrid, Math.max(1, Math.ceil(latSpan / maxSpan)));
+    const nx = Math.min(maxGrid, Math.max(1, Math.ceil(lonSpan / maxSpan)));
+    const tiles = [];
+    for (let iy = 0; iy < ny; iy++) {
+      const south = bbox.south + (latSpan * iy) / ny;
+      const north = bbox.south + (latSpan * (iy + 1)) / ny;
+      for (let ix = 0; ix < nx; ix++) {
+        const west = bbox.west + (lonSpan * ix) / nx;
+        const east = bbox.west + (lonSpan * (ix + 1)) / nx;
+        tiles.push({ south, north, west, east });
+      }
+    }
+    return tiles;
+  }
+
+  function chunkCats(cats, maxPerBatch = 8) {
+    if (cats.length <= maxPerBatch) return [cats];
+    const batches = [];
+    for (let i = 0; i < cats.length; i += maxPerBatch) {
+      batches.push(cats.slice(i, i + maxPerBatch));
+    }
+    return batches;
+  }
+
+  function buildOverpassQuery(bbox, cats) {
+    const b = `(${bbox.south.toFixed(5)},${bbox.west.toFixed(5)},${bbox.north.toFixed(5)},${bbox.east.toFixed(5)})`;
+    const byKey = new Map();
+    cats.forEach(c => {
+      if (!byKey.has(c.key)) byKey.set(c.key, []);
+      byKey.get(c.key).push(c.value);
+    });
+    const clauses = [];
+    byKey.forEach((vals, key) => {
+      if (vals.length === 1) {
+        clauses.push(`nwr["${key}"="${vals[0]}"]["name"]${b};`);
+      } else {
+        clauses.push(`nwr["${key}"~"^(${vals.join('|')})$"]["name"]${b};`);
+      }
+    });
+    return `[out:json][timeout:45];\n(\n${clauses.join('\n')}\n);\nout center tags;`;
+  }
+
+  async function postOverpass(endpoint, query) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 48000) : null;
+    try {
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'data=' + encodeURIComponent(query),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      const text = await r.text();
+      if (!r.ok) {
+        const detail = extractXmlError(text);
+        const err = new Error(detail ? `OpenStreetMap error (${r.status}): ${detail}` : `OpenStreetMap query failed (${r.status}).`);
+        err.status = r.status;
+        err.retryable = r.status === 429 || r.status >= 500;
+        throw err;
+      }
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        const detail = extractXmlError(text);
+        if (!detail) {
+          const xmlElements = parseOsmXml(text);
+          if (xmlElements) return xmlElements;
+        }
+        const err = new Error(detail ? `OpenStreetMap server message: ${detail}` : 'OpenStreetMap returned XML instead of JSON.');
+        err.status = 504;
+        err.retryable = true;
+        throw err;
+      }
+
+      if (data.remark && /timed out|memory|out of|rate|busy|slot/i.test(data.remark) && !(data.elements && data.elements.length)) {
+        const err = new Error(`OpenStreetMap overloaded: ${data.remark}`);
+        err.status = 504;
+        err.retryable = true;
+        throw err;
+      }
+      return data.elements || [];
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        const tErr = new Error('OpenStreetMap request timed out.');
+        tErr.status = 504;
+        tErr.retryable = true;
+        throw tErr;
+      }
+      if (err.retryable === undefined) err.retryable = true;
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function queryOverpassAdaptive(bbox, cats, depth = 0, mirrorOffset = 0) {
+    const query = buildOverpassQuery(bbox, cats);
+    let lastErr = null;
+
+    for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
+      const endpoint = OVERPASS_ENDPOINTS[(mirrorOffset + i) % OVERPASS_ENDPOINTS.length];
+      try {
+        return await postOverpass(endpoint, query);
+      } catch (err) {
+        lastErr = err;
+        if (!err.retryable) throw err;
+        if (i + 1 < OVERPASS_ENDPOINTS.length) await sleep(1200);
+      }
+    }
+
+    if (cats.length > 1) {
+      const mid = Math.ceil(cats.length / 2);
+      const left = await queryOverpassAdaptive(bbox, cats.slice(0, mid), depth, mirrorOffset + 1);
+      await sleep(500);
+      const right = await queryOverpassAdaptive(bbox, cats.slice(mid), depth, mirrorOffset + 1);
+      return [...left, ...right];
+    }
+
+    if (depth < 2 && (bbox.north - bbox.south > 0.01 || bbox.east - bbox.west > 0.01)) {
+      const midLat = (bbox.south + bbox.north) / 2;
+      const midLon = (bbox.west + bbox.east) / 2;
+      const subTiles = [
+        { south: bbox.south, north: midLat, west: bbox.west, east: midLon },
+        { south: bbox.south, north: midLat, west: midLon, east: bbox.east },
+        { south: midLat, north: bbox.north, west: bbox.west, east: midLon },
+        { south: midLat, north: bbox.north, west: midLon, east: bbox.east }
+      ];
+      const combined = [];
+      for (const sub of subTiles) {
+        await sleep(500);
+        combined.push(...await queryOverpassAdaptive(sub, cats, depth + 1, mirrorOffset + 1));
+      }
+      return combined;
+    }
+
+    throw lastErr || new Error('OpenStreetMap query failed. Try again shortly.');
+  }
+
+  async function searchOSM(bbox, cats, onProgress) {
+    const tiles = cats.length <= 4 ? splitBBox(bbox, 0.45, 3) : splitBBox(bbox, 0.28, 4);
+    const batches = chunkCats(cats);
+    const total = tiles.length * batches.length;
+    const seenIds = new Set();
+    const results = [];
+    let step = 0;
+
+    for (let tIdx = 0; tIdx < tiles.length; tIdx++) {
+      for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+        step++;
+        if (onProgress) onProgress(step, total, results.length);
+        const elements = await queryOverpassAdaptive(tiles[tIdx], batches[bIdx], 0, step - 1);
+        for (const el of elements) {
+          const uid = `${el.type}/${el.id}`;
+          if (seenIds.has(uid)) continue;
+          seenIds.add(uid);
+          results.push(fromOSM(el, batches[bIdx]));
+        }
+        if (step < total) await sleep(650);
+      }
+    }
+    return results;
+  }
+
+  // ---------- Google Places (New) ----------
+
+  async function searchGoogle(cat, location, key) {
+    const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': key,
+        'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.userRatingCount'
+      },
+      body: JSON.stringify({ textQuery: `${cat.q} in ${location}`, maxResultCount: 20 })
+    });
+    if (!r.ok) {
+      const text = await r.text();
+      throw new Error(`Google Places error ${r.status}: ${text.slice(0, 160)}`);
+    }
+    const data = await r.json();
+    return (data.places || []).map(p => ({
+      name: p.displayName?.text || '',
+      category: cat.label,
+      address: p.formattedAddress || '',
+      phone: p.nationalPhoneNumber || '',
+      website: p.websiteUri || '',
+      instagram: '',
+      source: 'Google Places',
+      reviews: p.userRatingCount ?? '',
+      mapsUrl: p.googleMapsUri || ''
+    }));
+  }
+
+  // ---------- CSV Import (Outscraper / PhantomBuster) ----------
+
+  function parseCSV(text) {
+    const clean = text.replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      const next = clean[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+    if (field.length || row.length) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows.filter(r => r.some(cell => cell.trim() !== ''));
+  }
+
+  function normalizeWebsite(val) {
+    const s = (val || '').trim();
+    if (!s) return '';
+    if (/^(n\/a|na|none|null|-|no website)$/i.test(s)) return '';
+    return s;
+  }
+
+  function importCSVText(text) {
+    const table = parseCSV(text);
+    if (table.length < 2) throw new Error('CSV needs a header row and at least one business row.');
+
+    const headers = table[0].map(h => h.trim().toLowerCase().replace(/\s+/g, '_'));
+    const idxOf = (...names) => headers.findIndex(h => names.includes(h));
+
+    const iName = idxOf('name', 'title', 'business_name', 'place_name', 'query_name', 'company');
+    const iCat = idxOf('category', 'type', 'main_type', 'subtypes', 'niche');
+    const iAddr = idxOf('full_address', 'address', 'street', 'location', 'city');
+    const iPhone = idxOf('phone', 'phone_number', 'telephone', 'international_phone_number');
+    const iSite = idxOf('site', 'website', 'website_url', 'domain', 'company_website');
+    const iIg = idxOf('instagram', 'instagram_url', 'ig', 'social_instagram');
+    const iRev = idxOf('reviews', 'reviews_count', 'rating_count', 'user_ratings_total');
+    const iMaps = idxOf('location_link', 'google_maps_url', 'maps_url', 'place_url', 'url');
+
+    if (iName === -1) throw new Error('Could not find a "name" or "title" column in this CSV.');
+
+    const fallbackCat = selectedCats()[0]?.label || '';
+    const out = [];
+    for (let r = 1; r < table.length; r++) {
+      const cols = table[r];
+      const name = (cols[iName] || '').trim();
+      if (!name) continue;
+
+      const rawSite = iSite >= 0 ? normalizeWebsite(cols[iSite]) : '';
+      let instagram = iIg >= 0 ? (cols[iIg] || '').trim() : '';
+      let website = rawSite;
+      if (!instagram && /instagram\.com/i.test(rawSite)) {
+        instagram = rawSite;
+      }
+
+      out.push({
+        name,
+        category: iCat >= 0 && cols[iCat]?.trim() ? cols[iCat].trim() : fallbackCat,
+        address: iAddr >= 0 ? (cols[iAddr] || '').trim() : '',
+        phone: iPhone >= 0 ? (cols[iPhone] || '').trim() : '',
+        website,
+        instagram,
+        source: 'CSV Import',
+        reviews: iRev >= 0 ? (cols[iRev] || '').trim() : '',
+        mapsUrl: iMaps >= 0 ? (cols[iMaps] || '').trim() : ''
+      });
+    }
+    return out;
+  }
+
+  $('csvFile').addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    $('csvPaste').value = await file.text();
+    setStatus(`Loaded ${file.name}. Click "Filter CSV (website = empty)" to process.`);
+  });
+
+  // ---------- Search & Filter Flow ----------
+
+  function dedupe(list) {
+    const seen = new Map();
+    list.forEach(l => {
+      if (!l.name) return;
+      const key = (l.name + '|' + l.address).toLowerCase();
+      if (!seen.has(key)) seen.set(key, { ...l, status: 'New', notes: '' });
+    });
+    return [...seen.values()];
+  }
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const cats = selectedCats();
+    const loc = $('loc').value.trim();
+    const source = $('source').value;
+    const key = $('gkey').value.trim();
+
+    if (source !== 'csv') {
+      if (!cats.length) return setStatus('Pick a business niche first.', true);
+      if (!loc) return setStatus('Choose a continent, country, and city first.', true);
+      if (source === 'google' && !key) return setStatus('Enter your Google API key.', true);
+    }
+
+    const btn = $('go');
+    btn.disabled = true;
+    $('csv').hidden = true;
+    $('selBtn').hidden = true;
+
+    try {
+      let found = [];
+      const errors = [];
+
+      if (source === 'csv') {
+        const raw = $('csvPaste').value.trim();
+        if (!raw) throw new Error('Upload or paste an Outscraper / PhantomBuster CSV first.');
+        found = importCSVText(raw);
+      } else if (source === 'osm') {
+        setStatus('Looking up location…');
+        const bbox = await geocode(loc);
+        found = await searchOSM(bbox, cats, (done, total, count) => {
+          setStatus(total > 1
+            ? `Querying OpenStreetMap (${done}/${total} regions · ${count} found)…`
+            : 'Querying OpenStreetMap…');
+        });
+      } else {
+        for (const c of cats) {
+          setStatus(`Searching Google Places: ${c.label}…`);
+          try {
+            found.push(...await searchGoogle(c, loc, key));
+          } catch (err) {
+            errors.push(err.message);
+          }
+        }
+      }
+
+      leads = dedupe(found);
+      applySaved();
+      render();
+      const noSite = leads.filter(l => !l.website).length;
+      setStatus(`${leads.length} businesses loaded · ${noSite} with website = empty.`);
+      if (errors.length) setStatus(errors[0], true);
+    } catch (err) {
+      setStatus(err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- Rendering ----------
+
+  function matchesResultFilter(l) {
+    if (activeFilter === 'with') return Boolean(l.website);
+    if (activeFilter === 'without') return !l.website;
+    if (activeFilter === 'new') return l.status === 'New';
+    return true;
+  }
+
+  function visibleLeads() {
+    const q = $('q').value.trim().toLowerCase();
+    const st = $('fStatus').value;
+    return leads.filter(l =>
+      matchesResultFilter(l) &&
+      (!st || l.status === st) &&
+      (!q || `${l.name} ${l.category} ${l.address}`.toLowerCase().includes(q))
+    );
+  }
+
+  function safeUrl(s) {
+    return /^https?:\/\//i.test(s) ? s : 'https://' + s;
+  }
+
+  function whatsappUrl(lead) {
+    const digits = (lead.phone || '').replace(/\D+/g, '');
+    if (digits.length < 7) return '';
+    return `https://wa.me/${digits}?text=${encodeURIComponent(fillTemplate(lead))}`;
+  }
+
+  function instagramUrl(lead) {
+    if (lead.instagram) {
+      if (/^https?:\/\//i.test(lead.instagram)) return lead.instagram;
+      const handle = lead.instagram.replace(/^@/, '').trim();
+      if (handle) return `https://www.instagram.com/${encodeURIComponent(handle)}/`;
+    }
+    const area = lead.source === 'CSV Import' && lead.address ? lead.address : ($('loc').value.trim() || lead.address);
+    return 'https://www.google.com/search?q=' + encodeURIComponent(`site:instagram.com "${lead.name}" ${area}`);
+  }
+
+  function cell(text, cls = '') {
+    const td = document.createElement('td');
+    if (cls) td.className = cls;
+    td.textContent = text || '—';
+    return td;
+  }
+
+  function chipLink(href, label, extraClass = '') {
+    const a = document.createElement('a');
+    a.className = extraClass ? `contact-chip ${extraClass}` : 'contact-chip';
+    a.href = href;
+    a.textContent = label;
+    if (!href.startsWith('tel:')) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    return a;
+  }
+
+  function rowFor(lead) {
+    const tr = document.createElement('tr');
+
+    const nameTd = cell(lead.name, 'name');
+    const typeText = lead.category + (lead.reviews !== '' ? ` · ${lead.reviews} reviews` : '');
+    const typeTd = cell(typeText, 'subcell');
+    const addrTd = cell(lead.address, 'subcell');
+
+    const webTd = document.createElement('td');
+    if (lead.website) {
+      const a = document.createElement('a');
+      a.href = safeUrl(lead.website);
+      a.textContent = lead.website;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.style.color = 'var(--ink)';
+      webTd.append(a);
+    } else {
+      const badge = document.createElement('span');
+      badge.className = 'badge empty-site';
+      badge.textContent = 'None listed';
+      webTd.append(badge);
+    }
+
+    const contactTd = document.createElement('td');
+    const links = document.createElement('div');
+    links.className = 'contact-links';
+    if (lead.phone) {
+      links.append(chipLink(`tel:${lead.phone.replace(/\s+/g, '')}`, lead.phone));
+      const wa = whatsappUrl(lead);
+      if (wa) links.append(chipLink(wa, 'WhatsApp', 'wa'));
+    }
+    links.append(chipLink(instagramUrl(lead), lead.instagram ? 'Instagram' : 'Find IG'));
+    const checkHref = 'https://www.google.com/search?q=' + encodeURIComponent(`${lead.name} ${lead.address || $('loc').value}`);
+    links.append(chipLink(checkHref, 'Check'));
+    contactTd.append(links);
+
+    const statusTd = document.createElement('td');
+    const select = document.createElement('select');
+    select.className = 'row-status';
+    select.setAttribute('aria-label', `Outreach status for ${lead.name}`);
+    STATUSES.forEach(s => select.append(new Option(s, s)));
+    select.value = lead.status;
+    select.addEventListener('change', () => {
+      lead.status = select.value;
+      saveState();
+      updateStats();
+      if (activeFilter === 'new') render();
+    });
+    statusTd.append(select);
+
+    const notesTd = document.createElement('td');
+    const note = document.createElement('textarea');
+    note.className = 'note';
+    note.rows = 2;
+    note.value = lead.notes || '';
+    note.setAttribute('aria-label', `Notes for ${lead.name}`);
+    note.addEventListener('input', () => {
+      lead.notes = note.value;
+      saveState();
+    });
+    notesTd.append(note);
+
+    const pitchTd = document.createElement('td');
+    const pitch = document.createElement('button');
+    pitch.type = 'button';
+    pitch.className = 'mini-btn';
+    pitch.textContent = 'Copy pitch';
+    pitch.addEventListener('click', () => copyText(fillTemplate(lead), `Pitch copied for ${lead.name}.`));
+    pitchTd.append(pitch);
+
+    tr.append(nameTd, typeTd, addrTd, webTd, contactTd, statusTd, notesTd, pitchTd);
+    return tr;
+  }
+
+  function render() {
+    const tbody = $('rows');
+    tbody.replaceChildren();
+    const rows = visibleLeads();
+    rows.forEach(l => tbody.append(rowFor(l)));
+
+    const empty = $('empty');
+    if (!leads.length) {
+      empty.textContent = 'No leads loaded yet. Search a niche and city above, or import an Outscraper / PhantomBuster CSV.';
+      empty.hidden = false;
+    } else if (!rows.length) {
+      empty.textContent = 'No businesses match the current filter. Switch to "All" or adjust your search/status filter.';
+      empty.hidden = false;
+    } else {
+      empty.hidden = true;
+    }
+  }
+
+  // ---------- Persistence & Helpers ----------
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || { items: {} }; }
+    catch { return { items: {} }; }
+  }
+
+  function leadKey(l) {
+    return (l.name + '|' + l.address).toLowerCase();
+  }
+
+  function saveState() {
+    const state = loadState();
+    state.items = state.items || {};
+    leads.forEach(l => { state.items[leadKey(l)] = { status: l.status, notes: l.notes || '' }; });
+    state.template = $('tpl').value;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+    catch { /* storage blocked: keep working in memory */ }
+  }
+
+  function applySaved() {
+    const items = loadState().items || {};
+    leads.forEach(l => {
+      const s = items[leadKey(l)];
+      if (s) {
+        l.status = s.status || 'New';
+        l.notes = s.notes || '';
+      }
+    });
+    updateStats();
+  }
+
+  function fillTemplate(l) {
+    const area = l.source === 'CSV Import' && l.address ? l.address : ($('loc').value.trim() || l.address || 'your area');
+    return $('tpl').value
+      .replaceAll('{name}', l.name)
+      .replaceAll('{category}', (l.category || 'business').toLowerCase())
+      .replaceAll('{location}', area);
+  }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => setStatus(okMsg),
+        () => fallbackCopy(text, okMsg)
+      );
+      return;
+    }
+    fallbackCopy(text, okMsg);
+  }
+
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    setStatus(ok ? okMsg : 'Copy blocked here. Select the text and copy it manually.', !ok);
+  }
+
+  function updateStats() {
+    const count = s => leads.filter(l => l.status === s).length;
+    const withSite = leads.filter(l => Boolean(l.website)).length;
+    const withoutSite = leads.length - withSite;
+    const newCount = count('New');
+
+    const counts = {
+      all: leads.length,
+      with: withSite,
+      without: withoutSite,
+      new: newCount
+    };
+    document.querySelectorAll('#resultFilter .count').forEach(el => {
+      const key = el.dataset.count;
+      if (key in counts) el.textContent = counts[key];
+    });
+
+    const items = [
+      ['Loaded', leads.length],
+      ['Website = empty', withoutSite],
+      ['New', newCount],
+      ['Contacted', count('Contacted')],
+      ['Replied / Won', count('Replied') + count('Won')]
+    ];
+    const box = $('stats');
+    box.replaceChildren();
+    items.forEach(([label, value]) => {
+      const d = document.createElement('div');
+      d.className = 'stat';
+      const b = document.createElement('b');
+      b.textContent = value;
+      const s = document.createElement('span');
+      s.textContent = label;
+      d.append(b, s);
+      box.append(d);
+    });
+  }
+
+  function setResultFilter(mode) {
+    activeFilter = mode;
+    if (mode === 'new') $('fStatus').value = '';
+    $('resultFilter').querySelectorAll('.filter-pill').forEach(btn => {
+      const on = btn.dataset.filter === mode;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+    render();
+  }
+
+  // ---------- Events & Export ----------
+
+  $('copyQueryBtn').addEventListener('click', () => {
+    const q = currentMapsQuery();
+    copyText(q, `Copied Maps query: "${q}"`);
+  });
+
+  $('resultFilter').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-pill');
+    if (btn?.dataset.filter) setResultFilter(btn.dataset.filter);
+  });
+
+  $('q').addEventListener('input', render);
+  $('fStatus').addEventListener('change', () => {
+    if ($('fStatus').value && activeFilter === 'new' && $('fStatus').value !== 'New') {
+      setResultFilter('all');
+      return;
+    }
+    render();
+  });
+  $('tpl').value = loadState().template || DEFAULT_TPL;
+  $('tpl').addEventListener('input', saveState);
+
+  $('csvBtn').addEventListener('click', () => {
+    const ta = $('csv');
+    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Name', 'Niche', 'Address', 'Phone', 'Website', 'Instagram', 'Outreach status', 'Notes', 'Source', 'Reviews', 'Link'];
+    const lines = visibleLeads().map(l =>
+      [l.name, l.category, l.address, l.phone, l.website, l.instagram, l.status, l.notes, l.source, l.reviews, l.mapsUrl].map(esc).join(',')
+    );
+    ta.value = [header.map(esc).join(','), ...lines].join('\n');
+    ta.hidden = false;
+    $('selBtn').hidden = false;
+    ta.focus();
+    ta.select();
+  });
+
+  $('selBtn').addEventListener('click', () => {
+    copyText($('csv').value, 'Filtered CSV copied to clipboard.');
+  });
+
+  initNiches();
+  initGeo();
+  syncSourceUI();
+  updateStats();
+  render();
+})();

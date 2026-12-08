@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<title>Lead Finder — Search &amp; Outreach</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="Lead finder workspace that searches OpenStreetMap or Google Places for local businesses, filters Outscraper/PhantomBuster CSVs, and manages outreach via Phone, WhatsApp, and Instagram.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <nav class="app-nav" aria-label="Primary">
+    <a class="brand" href="index.html">
+      <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M2 0h4v18H2zM7 9c3-1 5-4 6-9h3c-1 5-3 8-6 9 3 1 5 4 6 9h-3c-1-5-3-8-6-9z"/></svg>
+      Lead Finder
+    </a>
+    <a class="nav-link" href="#playbook">Workflow</a>
+    <a class="nav-link" href="#finder">Search</a>
+    <a class="nav-link" href="#results">Results</a>
+    <a class="nav-link" href="#outreach">Outreach</a>
+    <a class="nav-link" href="#guide">Guide</a>
+    <a class="signin" href="index.html">Home</a>
+  </nav>
+</header>
+
+<main class="wrap" id="finder">
+  <header class="section-head">
+    <h2><span>Start today,</span>reach businesses directly.</h2>
+    <p>Pick a niche and city, search live or import an Outscraper / PhantomBuster CSV, filter queried results, and reach out by Phone, WhatsApp, or Instagram.</p>
+  </header>
+
+  <section class="playbook" id="playbook" aria-label="Five-step workflow">
+    <div class="step-card">
+      <span class="step-num">01</span>
+      <span class="step-title">Pick a Niche</span>
+      <span class="step-desc">HVAC, Dental Clinics, Law Firms, or any local trade from the dropdown.</span>
+    </div>
+    <div class="step-card">
+      <span class="step-num">02</span>
+      <span class="step-title">Pick a City</span>
+      <span class="step-desc">Doha, Kuwait City, Berlin, Houston, or any custom town.</span>
+    </div>
+    <div class="step-card">
+      <span class="step-num">03</span>
+      <span class="step-title">Run Maps Scrape or Live</span>
+      <span class="step-desc">Run Outscraper or PhantomBuster on Google Maps, or search OSM / Places here.</span>
+    </div>
+    <div class="step-card">
+      <span class="step-num">04</span>
+      <span class="step-title">Filter website = empty</span>
+      <span class="step-desc">Switch between All, With websites, Without, or New leads instantly.</span>
+    </div>
+    <div class="step-card">
+      <span class="step-num">05</span>
+      <span class="step-title">Contact Directly</span>
+      <span class="step-desc">Reach out via Phone, WhatsApp, or Instagram—the only channels they have.</span>
+    </div>
+  </section>
+
+  <form id="f" class="card" autocomplete="off">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Target Niche &amp; City</div>
+        <div class="card-sub">Search live via OpenStreetMap / Google Places, or filter an imported Google Maps CSV.</div>
+      </div>
+      <span class="card-sub" id="queryPreview"></span>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="niche">Niche</label>
+        <select id="niche" aria-label="Niche"></select>
+      </div>
+      <div class="field">
+        <label for="continent">Continent</label>
+        <select id="continent" aria-label="Continent"></select>
+      </div>
+      <div class="field">
+        <label for="country">Country</label>
+        <select id="country" aria-label="Country" disabled></select>
+      </div>
+      <div class="field">
+        <label for="city">City</label>
+        <select id="city" aria-label="City" disabled></select>
+        <input id="customCity" type="text" class="mt-sm" placeholder="Type a town name" aria-label="Custom town name" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore hidden disabled>
+      </div>
+      <div class="field">
+        <label for="source">Data source</label>
+        <select id="source" aria-label="Data source">
+          <option value="osm">OpenStreetMap (free, no key)</option>
+          <option value="google">Google Places (your API key)</option>
+          <option value="csv">Import CSV (Outscraper / PhantomBuster)</option>
+        </select>
+      </div>
+      <div class="field" id="keyWrap" hidden>
+        <label for="gkey">Google API key</label>
+        <input id="gkey" type="text" class="secret-input" placeholder="Kept in this page only" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore disabled>
+      </div>
+      <input id="loc" type="hidden">
+    </div>
+
+    <div class="csv-import" id="csvImportWrap" hidden>
+      <div class="csv-import-row">
+        <label for="csvFile">Upload or paste an Outscraper / PhantomBuster CSV (filterable by <code>website = empty</code>)</label>
+        <input id="csvFile" type="file" accept=".csv,text/csv">
+      </div>
+      <textarea id="csvPaste" placeholder="Paste CSV content here (needs a name or title column; detects site/website, phone, full_address, category, instagram)…"></textarea>
+    </div>
+
+    <div class="actions">
+      <div class="glow-wrap">
+        <button class="primary" id="go" type="submit">Search leads</button>
+      </div>
+      <button type="button" class="ghost" id="copyQueryBtn">Copy Maps query</button>
+    </div>
+  </form>
+
+  <section class="card" id="results" aria-label="Lead results">
+    <div class="stats" id="stats"></div>
+
+    <div class="toolbar">
+      <div class="filter-bar" id="resultFilter" role="group" aria-label="Filter queried results">
+        <button type="button" class="filter-pill" data-filter="all" aria-pressed="false">All <span class="count" data-count="all">0</span></button>
+        <button type="button" class="filter-pill" data-filter="with" aria-pressed="false">With websites <span class="count" data-count="with">0</span></button>
+        <button type="button" class="filter-pill active" data-filter="without" aria-pressed="true">Without <span class="count" data-count="without">0</span></button>
+        <button type="button" class="filter-pill" data-filter="new" aria-pressed="false">New <span class="count" data-count="new">0</span></button>
+      </div>
+      <input id="q" type="search" placeholder="Filter by business name, niche, or address" aria-label="Filter results">
+      <select id="fStatus" aria-label="Filter by outreach status">
+        <option value="">All outreach statuses</option>
+        <option>New</option>
+        <option>Contacted</option>
+        <option>Replied</option>
+        <option>Not interested</option>
+        <option>Won</option>
+      </select>
+    </div>
+
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="empty">No leads loaded yet. Search a niche and city above, or import an Outscraper / PhantomBuster CSV.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Business</th>
+            <th>Niche</th>
+            <th>Address</th>
+            <th>Website</th>
+            <th>Phone · WhatsApp · Instagram</th>
+            <th>Status</th>
+            <th>Notes</th>
+            <th>Pitch</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="csvBtn" type="button">Export filtered CSV</button>
+      <button class="ghost" id="selBtn" type="button" hidden>Copy CSV</button>
+    </div>
+    <textarea id="csv" hidden readonly aria-label="CSV export"></textarea>
+  </section>
+
+  <section class="card" id="outreach" aria-label="Outreach message template">
+    <div class="field">
+      <label for="tpl">Outreach message (used for Copy pitch &amp; WhatsApp prefill — placeholders: {name}, {category}, {location})</label>
+      <textarea id="tpl" rows="4" aria-label="Outreach message template"></textarea>
+    </div>
+    <p class="helper-note">Clicking <strong>WhatsApp</strong> opens a pre-filled chat using your template above. Your template, outreach status, and notes are saved locally in this browser.</p>
+  </section>
+
+  <footer id="guide">
+    "None listed" means the data source or CSV has <code>website = empty</code>. It does not guarantee the business has no online presence, so use <strong>Check</strong> or <strong>Find IG</strong> before reaching out via Phone, WhatsApp, or Instagram.
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
