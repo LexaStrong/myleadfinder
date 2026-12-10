@@ -108,11 +108,12 @@
     </div>
 
     <div class="city-queue" id="cityQueue" hidden aria-label="Queued cities"></div>
+    <div class="recent-searches" id="recentSearches" hidden aria-label="Recent searches"></div>
 
     <div class="csv-import" id="csvImportWrap" hidden>
       <div class="csv-import-row">
-        <label for="csvFile">Upload or paste an Outscraper / PhantomBuster CSV (detects empty &amp; social-only websites)</label>
-        <input id="csvFile" type="file" accept=".csv,text/csv">
+        <label for="csvFile">Drop, upload, or paste an Outscraper / PhantomBuster CSV (comma, semicolon, or tab)</label>
+        <input id="csvFile" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values">
       </div>
       <textarea id="csvPaste" placeholder="Paste CSV content here (needs a name or title column; detects site/website, phone, full_address, category, instagram, reviews)…"></textarea>
     </div>
@@ -121,7 +122,9 @@
       <div class="glow-wrap">
         <button class="primary" id="go" type="submit">Search leads</button>
       </div>
+      <button type="button" class="ghost" id="cancelBtn" hidden>Cancel</button>
       <button type="button" class="ghost" id="copyQueryBtn">Copy Maps query</button>
+      <label class="toggle-pill"><input type="checkbox" id="mergeMode"> Merge into list</label>
     </div>
   </form>
 

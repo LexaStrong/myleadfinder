@@ -709,11 +709,41 @@ button.queue-add {
   white-space: nowrap;
 }
 
-.city-queue {
+.city-queue,
+.recent-searches {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 14px;
+  align-items: center;
+}
+
+.recent-label {
+  font-size: 12px;
+  color: var(--mute);
+  margin-right: 2px;
+}
+
+button.recent-chip {
+  font: inherit;
+  font-size: 12px;
+  color: var(--sub);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+button.recent-chip:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.csv-import.dragover {
+  border-color: var(--ink);
+  background: var(--surface);
 }
 
 .queue-chip {
@@ -902,10 +932,95 @@ footer {
     gap: 14px 24px;
     font-size: 13px;
   }
+  .wrap {
+    padding: 28px 14px calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  .card {
+    padding: 16px;
+    border-radius: 16px;
+  }
   .playbook {
     grid-template-columns: 1fr;
   }
   .query-pill {
     margin-left: 0;
+  }
+  input[type="text"],
+  input[type="password"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .filter-pill,
+  .toggle-pill,
+  button.ghost,
+  button.primary {
+    min-height: 40px;
+  }
+  .toolbar select {
+    width: 100%;
+    min-width: 0;
+  }
+  .table-wrap {
+    overflow: visible;
+  }
+  .table-wrap thead {
+    display: none;
+  }
+  .table-wrap table,
+  .table-wrap tbody,
+  .table-wrap tr,
+  .table-wrap td {
+    display: block;
+    width: 100%;
+  }
+  .table-wrap tbody tr {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .table-wrap td {
+    padding: 6px 0;
+    border-bottom: none;
+  }
+  .table-wrap td.name {
+    font-size: 15.5px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .table-wrap td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mute);
+    margin-bottom: 3px;
+  }
+  .contact-links {
+    min-width: 0;
+  }
+  .contact-chip {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  select.row-status,
+  textarea.note {
+    width: 100%;
+    min-width: 0;
+  }
+  .pitch-cell {
+    justify-content: space-between;
+  }
+  button.mini-btn {
+    min-height: 38px;
+    padding: 8px 16px;
+    font-size: 13px;
   }
 }

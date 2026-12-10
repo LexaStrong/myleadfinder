@@ -1,5 +1,20 @@
 const USER_AGENT = 'LeadFinder/1.0 (https://github.com/lead-finder)';
 
+function ensureMinBBox(bbox, minSpan = 0.18) {
+  let { south, north, west, east } = bbox;
+  if (north - south < minSpan) {
+    const mid = (south + north) / 2;
+    south = mid - minSpan / 2;
+    north = mid + minSpan / 2;
+  }
+  if (east - west < minSpan) {
+    const mid = (west + east) / 2;
+    west = mid - minSpan / 2;
+    east = mid + minSpan / 2;
+  }
+  return { south, north, west, east, area: (north - south) * (east - west) };
+}
+
 function parsePhotonFeatures(features) {
   for (const f of features || []) {
     const ext = f.properties?.extent;
@@ -7,20 +22,14 @@ function parsePhotonFeatures(features) {
       // Photon extent order: [minLon, maxLat, maxLon, minLat]
       const [west, north, east, south] = ext.map(Number);
       if ([south, north, west, east].every(Number.isFinite)) {
-        return { south, north, west, east, area: (north - south) * (east - west) };
+        return ensureMinBBox({ south, north, west, east });
       }
     }
     const coords = f.geometry?.coordinates;
     if (Array.isArray(coords) && coords.length >= 2) {
       const [lon, lat] = coords.map(Number);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        return {
-          south: lat - 0.08,
-          north: lat + 0.08,
-          west: lon - 0.08,
-          east: lon + 0.08,
-          area: 0.16 * 0.16
-        };
+        return ensureMinBBox({ south: lat, north: lat, west: lon, east: lon }, 0.22);
       }
     }
   }
@@ -36,9 +45,19 @@ async function geocodeNominatim(q) {
   if (!r.ok) throw new Error(`Nominatim ${r.status}`);
   const data = await r.json();
   if (!Array.isArray(data) || !data.length) return null;
-  const match = data.find(d => d.class === 'boundary' || d.class === 'place') || data[0];
-  const [south, north, west, east] = match.boundingbox.map(Number);
-  return { south, north, west, east, area: (north - south) * (east - west) };
+  const candidates = data.filter(d => d.class === 'boundary' || d.class === 'place');
+  const pool = candidates.length ? candidates : data;
+  let best = null;
+  let bestArea = -1;
+  for (const d of pool) {
+    const [south, north, west, east] = d.boundingbox.map(Number);
+    const area = (north - south) * (east - west);
+    if (area > bestArea) {
+      bestArea = area;
+      best = { south, north, west, east };
+    }
+  }
+  return best ? ensureMinBBox(best) : null;
 }
 
 async function geocodePhoton(q) {
