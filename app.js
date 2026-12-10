@@ -1,4 +1,4 @@
-s(() => {
+(() => {
   const CATS = [
     // Trades & Home Services
     { id: 'hvac', group: 'Trades & Home Services', label: 'HVAC', key: 'craft', value: 'hvac', q: 'HVAC contractors' },
