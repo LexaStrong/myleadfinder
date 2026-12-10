@@ -1,36 +1,96 @@
-(() => {
+s(() => {
   const CATS = [
-    { id: 'hvac',        label: 'HVAC',               key: 'craft',      value: 'hvac',            q: 'HVAC contractors' },
-    { id: 'dentist',     label: 'Dental Clinics',     key: 'amenity',    value: 'dentist',         q: 'dental clinics' },
-    { id: 'lawyer',      label: 'Law Firms',          key: 'office',     value: 'lawyer',          q: 'law firms' },
-    { id: 'plumber',     label: 'Plumbers',           key: 'craft',      value: 'plumber',         q: 'plumbers' },
-    { id: 'electrician', label: 'Electricians',       key: 'craft',      value: 'electrician',     q: 'electricians' },
-    { id: 'roofer',      label: 'Roofers',            key: 'craft',      value: 'roofer',          q: 'roofing contractors' },
-    { id: 'carpenter',   label: 'Carpenters',         key: 'craft',      value: 'carpenter',       q: 'carpenters' },
-    { id: 'painter',     label: 'Painters',           key: 'craft',      value: 'painter',         q: 'painting contractors' },
-    { id: 'auto',        label: 'Auto Repair',        key: 'shop',       value: 'car_repair',      q: 'auto repair shops' },
-    { id: 'carwash',     label: 'Car Washes',         key: 'amenity',    value: 'car_wash',        q: 'car washes' },
-    { id: 'tyres',       label: 'Tyre Shops',         key: 'shop',       value: 'tyres',           q: 'tyre shops' },
-    { id: 'hair',        label: 'Hair Salons',        key: 'shop',       value: 'hairdresser',     q: 'hair salons' },
-    { id: 'beauty',      label: 'Beauty Salons',      key: 'shop',       value: 'beauty',          q: 'beauty salons' },
-    { id: 'physio',      label: 'Physiotherapists',   key: 'healthcare', value: 'physiotherapist', q: 'physiotherapists' },
-    { id: 'optician',    label: 'Opticians',          key: 'shop',       value: 'optician',        q: 'opticians' },
-    { id: 'vet',         label: 'Veterinarians',      key: 'amenity',    value: 'veterinary',      q: 'veterinary clinics' },
-    { id: 'pet',         label: 'Pet Grooming',       key: 'shop',       value: 'pet_grooming',    q: 'pet grooming' },
-    { id: 'gym',         label: 'Gyms & Fitness',     key: 'leisure',    value: 'fitness_centre',  q: 'gyms' },
-    { id: 'restaurant',  label: 'Restaurants',        key: 'amenity',    value: 'restaurant',      q: 'restaurants' },
-    { id: 'cafe',        label: 'Cafés',              key: 'amenity',    value: 'cafe',            q: 'cafes' },
-    { id: 'bakery',      label: 'Bakeries',           key: 'shop',       value: 'bakery',          q: 'bakeries' },
-    { id: 'florist',     label: 'Florists',           key: 'shop',       value: 'florist',         q: 'florists' },
-    { id: 'tailor',      label: 'Tailors',            key: 'shop',       value: 'tailor',          q: 'tailors' },
-    { id: 'drycleaner',  label: 'Dry Cleaners',       key: 'shop',       value: 'dry_cleaning',    q: 'dry cleaners' },
-    { id: 'locksmith',   label: 'Locksmiths',         key: 'shop',       value: 'locksmith',       q: 'locksmiths' },
-    { id: 'accountant',  label: 'Accountants',        key: 'office',     value: 'accountant',      q: 'accountants' },
-    { id: 'realestate',  label: 'Real Estate Agents', key: 'office',     value: 'estate_agent',    q: 'real estate agents' },
-    { id: 'insurance',   label: 'Insurance Agents',   key: 'office',     value: 'insurance',       q: 'insurance agents' },
-    { id: 'guesthouse',  label: 'Guest Houses',       key: 'tourism',    value: 'guest_house',     q: 'guest houses' },
-    { id: 'ngo',         label: 'NGOs',               key: 'office',     value: 'ngo',             q: 'nonprofit organizations' },
-    { id: 'church',      label: 'Churches',           key: 'amenity',    value: 'place_of_worship',q: 'churches' }
+    // Trades & Home Services
+    { id: 'hvac', group: 'Trades & Home Services', label: 'HVAC', key: 'craft', value: 'hvac', q: 'HVAC contractors' },
+    { id: 'plumber', group: 'Trades & Home Services', label: 'Plumbers', key: 'craft', value: 'plumber', q: 'plumbers' },
+    { id: 'electrician', group: 'Trades & Home Services', label: 'Electricians', key: 'craft', value: 'electrician', q: 'electricians' },
+    { id: 'roofer', group: 'Trades & Home Services', label: 'Roofers', key: 'craft', value: 'roofer', q: 'roofing contractors' },
+    { id: 'carpenter', group: 'Trades & Home Services', label: 'Carpenters', key: 'craft', value: 'carpenter', q: 'carpenters' },
+    { id: 'painter', group: 'Trades & Home Services', label: 'Painters', key: 'craft', value: 'painter', q: 'painting contractors' },
+    { id: 'locksmith', group: 'Trades & Home Services', label: 'Locksmiths', key: 'shop', value: 'locksmith', q: 'locksmiths' },
+    { id: 'solar', group: 'Trades & Home Services', label: 'Solar Installers', key: 'craft', value: 'solar', q: 'solar panel installers' },
+    { id: 'gardener', group: 'Trades & Home Services', label: 'Landscaping & Gardeners', key: 'craft', value: 'gardener', q: 'landscaping companies' },
+    { id: 'cleaning', group: 'Trades & Home Services', label: 'Cleaning Services', key: 'craft', value: 'cleaning', q: 'cleaning services' },
+    { id: 'pest', group: 'Trades & Home Services', label: 'Pest Control', key: 'craft', value: 'pest_control', q: 'pest control services' },
+    { id: 'tiler', group: 'Trades & Home Services', label: 'Flooring & Tilers', key: 'craft', value: 'tiler', q: 'flooring contractors' },
+    { id: 'glaziery', group: 'Trades & Home Services', label: 'Glaziers & Glass', key: 'craft', value: 'glaziery', q: 'glass repair shops' },
+    { id: 'masonry', group: 'Trades & Home Services', label: 'Masons & Bricklayers', key: 'craft', value: 'masonry', q: 'masonry contractors' },
+    { id: 'welder', group: 'Trades & Home Services', label: 'Welders & Metalwork', key: 'craft', value: 'welder', q: 'welding services' },
+    { id: 'windows', group: 'Trades & Home Services', label: 'Window & Door Installers', key: 'craft', value: 'window_construction', q: 'window installation' },
+    { id: 'handyman', group: 'Trades & Home Services', label: 'Handymen', key: 'craft', value: 'handyman', q: 'handyman services' },
+    { id: 'moving', group: 'Trades & Home Services', label: 'Moving & Removals', key: 'craft', value: 'moving', q: 'moving companies' },
+
+    // Medical & Wellness
+    { id: 'dentist', group: 'Medical & Wellness', label: 'Dental Clinics', key: 'amenity', value: 'dentist', q: 'dental clinics' },
+    { id: 'clinic', group: 'Medical & Wellness', label: 'Medical Clinics', key: 'amenity', value: 'clinic', q: 'medical clinics' },
+    { id: 'doctors', group: 'Medical & Wellness', label: 'Doctors & Physicians', key: 'amenity', value: 'doctors', q: 'doctor offices' },
+    { id: 'pharmacy', group: 'Medical & Wellness', label: 'Pharmacies', key: 'amenity', value: 'pharmacy', q: 'pharmacies' },
+    { id: 'physio', group: 'Medical & Wellness', label: 'Physiotherapists', key: 'healthcare', value: 'physiotherapist', q: 'physiotherapists' },
+    { id: 'chiro', group: 'Medical & Wellness', label: 'Chiropractors', key: 'healthcare', value: 'chiropractor', q: 'chiropractors' },
+    { id: 'optician', group: 'Medical & Wellness', label: 'Opticians', key: 'shop', value: 'optician', q: 'opticians' },
+    { id: 'psych', group: 'Medical & Wellness', label: 'Psychotherapists', key: 'healthcare', value: 'psychotherapist', q: 'therapists' },
+    { id: 'podiatrist', group: 'Medical & Wellness', label: 'Podiatrists', key: 'healthcare', value: 'podiatrist', q: 'podiatrists' },
+    { id: 'vet', group: 'Medical & Wellness', label: 'Veterinarians', key: 'amenity', value: 'veterinary', q: 'veterinary clinics' },
+
+    // Professional & B2B
+    { id: 'lawyer', group: 'Professional & B2B', label: 'Law Firms', key: 'office', value: 'lawyer', q: 'law firms' },
+    { id: 'accountant', group: 'Professional & B2B', label: 'Accountants', key: 'office', value: 'accountant', q: 'accountants' },
+    { id: 'tax', group: 'Professional & B2B', label: 'Tax Advisors', key: 'office', value: 'tax_advisor', q: 'tax advisors' },
+    { id: 'realestate', group: 'Professional & B2B', label: 'Real Estate Agents', key: 'office', value: 'estate_agent', q: 'real estate agents' },
+    { id: 'insurance', group: 'Professional & B2B', label: 'Insurance Agents', key: 'office', value: 'insurance', q: 'insurance agents' },
+    { id: 'architect', group: 'Professional & B2B', label: 'Architects', key: 'office', value: 'architect', q: 'architects' },
+    { id: 'notary', group: 'Professional & B2B', label: 'Notaries', key: 'office', value: 'notary', q: 'notary public' },
+    { id: 'consulting', group: 'Professional & B2B', label: 'Consultants', key: 'office', value: 'consulting', q: 'business consultants' },
+    { id: 'marketing', group: 'Professional & B2B', label: 'Marketing & Advertising', key: 'office', value: 'advertising_agency', q: 'marketing agencies' },
+    { id: 'it', group: 'Professional & B2B', label: 'IT & Software Services', key: 'office', value: 'it', q: 'IT support companies' },
+    { id: 'travel', group: 'Professional & B2B', label: 'Travel Agencies', key: 'shop', value: 'travel_agency', q: 'travel agencies' },
+    { id: 'ngo', group: 'Professional & B2B', label: 'NGOs', key: 'office', value: 'ngo', q: 'nonprofit organizations' },
+
+    // Beauty, Fitness & Pets
+    { id: 'hair', group: 'Beauty, Fitness & Pets', label: 'Hair Salons', key: 'shop', value: 'hairdresser', q: 'hair salons' },
+    { id: 'beauty', group: 'Beauty, Fitness & Pets', label: 'Beauty Salons', key: 'shop', value: 'beauty', q: 'beauty salons' },
+    { id: 'massage', group: 'Beauty, Fitness & Pets', label: 'Massage & Spas', key: 'shop', value: 'massage', q: 'massage spas' },
+    { id: 'tattoo', group: 'Beauty, Fitness & Pets', label: 'Tattoo & Piercing', key: 'shop', value: 'tattoo', q: 'tattoo studios' },
+    { id: 'gym', group: 'Beauty, Fitness & Pets', label: 'Gyms & Fitness', key: 'leisure', value: 'fitness_centre', q: 'gyms' },
+    { id: 'sports', group: 'Beauty, Fitness & Pets', label: 'Sports & Yoga Studios', key: 'leisure', value: 'sports_centre', q: 'yoga and fitness studios' },
+    { id: 'pet', group: 'Beauty, Fitness & Pets', label: 'Pet Grooming', key: 'shop', value: 'pet_grooming', q: 'pet grooming' },
+
+    // Automotive & Transport
+    { id: 'auto', group: 'Automotive & Transport', label: 'Auto Repair', key: 'shop', value: 'car_repair', q: 'auto repair shops' },
+    { id: 'carwash', group: 'Automotive & Transport', label: 'Car Washes', key: 'amenity', value: 'car_wash', q: 'car washes' },
+    { id: 'tyres', group: 'Automotive & Transport', label: 'Tyre Shops', key: 'shop', value: 'tyres', q: 'tyre shops' },
+    { id: 'cardealer', group: 'Automotive & Transport', label: 'Car Dealers', key: 'shop', value: 'car', q: 'car dealers' },
+    { id: 'autoparts', group: 'Automotive & Transport', label: 'Auto Parts', key: 'shop', value: 'car_parts', q: 'auto parts stores' },
+    { id: 'motorcycle', group: 'Automotive & Transport', label: 'Motorcycle Shops', key: 'shop', value: 'motorcycle', q: 'motorcycle repair shops' },
+    { id: 'bicycle', group: 'Automotive & Transport', label: 'Bicycle Repair & Sales', key: 'shop', value: 'bicycle', q: 'bicycle repair shops' },
+    { id: 'drivingsch', group: 'Automotive & Transport', label: 'Driving Schools', key: 'amenity', value: 'driving_school', q: 'driving schools' },
+
+    // Food, Hospitality & Events
+    { id: 'restaurant', group: 'Food, Hospitality & Events', label: 'Restaurants', key: 'amenity', value: 'restaurant', q: 'restaurants' },
+    { id: 'cafe', group: 'Food, Hospitality & Events', label: 'Cafés', key: 'amenity', value: 'cafe', q: 'cafes' },
+    { id: 'bakery', group: 'Food, Hospitality & Events', label: 'Bakeries', key: 'shop', value: 'bakery', q: 'bakeries' },
+    { id: 'pastry', group: 'Food, Hospitality & Events', label: 'Pastry & Dessert Shops', key: 'shop', value: 'pastry', q: 'pastry shops' },
+    { id: 'butcher', group: 'Food, Hospitality & Events', label: 'Butchers', key: 'shop', value: 'butcher', q: 'butcher shops' },
+    { id: 'fastfood', group: 'Food, Hospitality & Events', label: 'Fast Food & Takeaway', key: 'amenity', value: 'fast_food', q: 'takeaway restaurants' },
+    { id: 'hotel', group: 'Food, Hospitality & Events', label: 'Hotels & Motels', key: 'tourism', value: 'hotel', q: 'hotels' },
+    { id: 'guesthouse', group: 'Food, Hospitality & Events', label: 'Guest Houses', key: 'tourism', value: 'guest_house', q: 'guest houses' },
+    { id: 'events', group: 'Food, Hospitality & Events', label: 'Event Venues', key: 'amenity', value: 'events_venue', q: 'event venues' },
+
+    // Retail & Local Services
+    { id: 'florist', group: 'Retail & Local Services', label: 'Florists', key: 'shop', value: 'florist', q: 'florists' },
+    { id: 'tailor', group: 'Retail & Local Services', label: 'Tailors', key: 'shop', value: 'tailor', q: 'tailors' },
+    { id: 'drycleaner', group: 'Retail & Local Services', label: 'Dry Cleaners', key: 'shop', value: 'dry_cleaning', q: 'dry cleaners' },
+    { id: 'laundry', group: 'Retail & Local Services', label: 'Laundromats', key: 'shop', value: 'laundry', q: 'laundromats' },
+    { id: 'jewelry', group: 'Retail & Local Services', label: 'Jewellery Stores', key: 'shop', value: 'jewelry', q: 'jewelry stores' },
+    { id: 'furniture', group: 'Retail & Local Services', label: 'Furniture Stores', key: 'shop', value: 'furniture', q: 'furniture stores' },
+    { id: 'hardware', group: 'Retail & Local Services', label: 'Hardware Stores', key: 'shop', value: 'hardware', q: 'hardware stores' },
+    { id: 'phone', group: 'Retail & Local Services', label: 'Phone & Electronics Repair', key: 'shop', value: 'mobile_phone', q: 'phone repair shops' },
+    { id: 'appliance', group: 'Retail & Local Services', label: 'Appliance Repair', key: 'craft', value: 'electronics_repair', q: 'appliance repair' },
+    { id: 'photo', group: 'Retail & Local Services', label: 'Photography Studios', key: 'craft', value: 'photographer', q: 'photography studios' },
+    { id: 'print', group: 'Retail & Local Services', label: 'Print & Copy Shops', key: 'shop', value: 'copyshop', q: 'print shops' },
+    { id: 'shoemaker', group: 'Retail & Local Services', label: 'Shoe Repair', key: 'craft', value: 'shoemaker', q: 'shoe repair' },
+    { id: 'childcare', group: 'Retail & Local Services', label: 'Childcare & Kindergartens', key: 'amenity', value: 'kindergarten', q: 'daycare centers' },
+    { id: 'church', group: 'Retail & Local Services', label: 'Churches', key: 'amenity', value: 'place_of_worship', q: 'churches' }
   ];
 
   const STATUSES = ['New', 'Contacted', 'Replied', 'Not interested', 'Won'];
@@ -92,7 +152,17 @@
   function initNiches() {
     const sel = $('niche');
     sel.replaceChildren();
-    CATS.forEach(c => sel.append(new Option(c.label, c.id)));
+    const groups = new Map();
+    CATS.forEach(c => {
+      if (!groups.has(c.group)) groups.set(c.group, []);
+      groups.get(c.group).push(c);
+    });
+    groups.forEach((items, label) => {
+      const og = document.createElement('optgroup');
+      og.label = label;
+      items.forEach(c => og.append(new Option(c.label, c.id)));
+      sel.append(og);
+    });
     sel.append(new Option('All niches (slower)', '__all'));
     sel.value = 'hvac';
     sel.addEventListener('change', updateQueryPreview);
@@ -238,8 +308,8 @@
 
   function extractXmlError(text) {
     const m = text.match(/<remark>([\s\S]*?)<\/remark>/i) ||
-              text.match(/<error>([\s\S]*?)<\/error>/i) ||
-              text.match(/<p>([\s\S]*?)<\/p>/i);
+      text.match(/<error>([\s\S]*?)<\/error>/i) ||
+      text.match(/<p>([\s\S]*?)<\/p>/i);
     if (!m) return '';
     return m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   }
@@ -260,21 +330,81 @@
     return elements;
   }
 
-  async function geocode(query) {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`);
-    const text = await r.text();
-    if (!r.ok) throw new Error(`Location lookup failed (${r.status}). Try again shortly.`);
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      const msg = extractXmlError(text);
-      throw new Error(msg ? `Location lookup error: ${msg}` : 'Location lookup returned an unexpected response. Try again shortly.');
+  let hasApiProxy = typeof location !== 'undefined' && /^https?:$/i.test(location.protocol);
+
+  function parsePhotonFeatures(features) {
+    for (const f of features || []) {
+      const ext = f.properties?.extent;
+      if (Array.isArray(ext) && ext.length === 4) {
+        const [west, north, east, south] = ext.map(Number);
+        if ([south, north, west, east].every(Number.isFinite)) {
+          return { south, north, west, east, area: (north - south) * (east - west) };
+        }
+      }
+      const coords = f.geometry?.coordinates;
+      if (Array.isArray(coords) && coords.length >= 2) {
+        const [lon, lat] = coords.map(Number);
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          return {
+            south: lat - 0.08,
+            north: lat + 0.08,
+            west: lon - 0.08,
+            east: lon + 0.08,
+            area: 0.16 * 0.16
+          };
+        }
+      }
     }
-    if (!Array.isArray(data) || !data.length) throw new Error(`Couldn't find "${query}". Add a state or country.`);
-    const match = data.find(d => d.class === 'boundary' || d.class === 'place') || data[0];
-    const [south, north, west, east] = match.boundingbox.map(Number);
-    return { south, north, west, east, area: (north - south) * (east - west) };
+    return null;
+  }
+
+  async function geocodeViaProxy(query) {
+    const r = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
+    const ct = r.headers.get('content-type') || '';
+    const text = await r.text();
+    if (!ct.includes('application/json')) {
+      hasApiProxy = false;
+      return null;
+    }
+    let data;
+    try { data = JSON.parse(text); } catch { hasApiProxy = false; return null; }
+    if (r.ok && Number.isFinite(data?.south)) return data;
+    if (r.status === 404 && data?.error?.startsWith("Couldn't find")) throw new Error(data.error);
+    if (r.status === 404 || r.status === 405) hasApiProxy = false;
+    return null;
+  }
+
+  async function geocode(query) {
+    if (hasApiProxy) {
+      try {
+        const proxied = await geocodeViaProxy(query);
+        if (proxied) return proxied;
+      } catch (err) {
+        if (err.message.startsWith("Couldn't find")) throw err;
+      }
+    }
+
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`);
+      const text = await r.text();
+      if (r.ok) {
+        const data = JSON.parse(text);
+        if (Array.isArray(data) && data.length) {
+          const match = data.find(d => d.class === 'boundary' || d.class === 'place') || data[0];
+          const [south, north, west, east] = match.boundingbox.map(Number);
+          return { south, north, west, east, area: (north - south) * (east - west) };
+        }
+      }
+    } catch {
+      // Fallback to Photon when Nominatim blocks browser CORS/Referer (e.g. shared hosting)
+    }
+
+    const pr = await fetch(`https://photon.komoot.io/api?q=${encodeURIComponent(query)}&limit=5`);
+    if (!pr.ok) throw new Error('Location lookup failed. Try again shortly.');
+    const pData = await pr.json();
+    const bbox = parsePhotonFeatures(pData.features);
+    if (!bbox) throw new Error(`Couldn't find "${query}". Add a state or country.`);
+    return bbox;
   }
 
   function splitBBox(bbox, maxSpan = 0.22, maxGrid = 5) {
@@ -295,7 +425,7 @@
     return tiles;
   }
 
-  function chunkCats(cats, maxPerBatch = 8) {
+  function chunkCats(cats, maxPerBatch = 12) {
     if (cats.length <= maxPerBatch) return [cats];
     const batches = [];
     for (let i = 0; i < cats.length; i += maxPerBatch) {
@@ -377,9 +507,45 @@
     }
   }
 
+  async function postOverpassProxy(query) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 11000) : null;
+    try {
+      const r = await fetch('/api/overpass', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      const ct = r.headers.get('content-type') || '';
+      if (r.status === 404 || r.status === 405 || !ct.includes('application/json')) {
+        hasApiProxy = false;
+        return null;
+      }
+      const data = await r.json();
+      if (r.ok && Array.isArray(data?.elements)) return data.elements;
+      const err = new Error(data?.error || `OpenStreetMap proxy failed (${r.status}).`);
+      err.status = r.status;
+      err.retryable = r.status === 429 || r.status >= 500;
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function queryOverpassAdaptive(bbox, cats, depth = 0, mirrorOffset = 0) {
     const query = buildOverpassQuery(bbox, cats);
     let lastErr = null;
+
+    if (hasApiProxy) {
+      try {
+        const proxied = await postOverpassProxy(query);
+        if (proxied) return proxied;
+      } catch (err) {
+        lastErr = err;
+        if (err.retryable === false) throw err;
+      }
+    }
 
     for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
       const endpoint = OVERPASS_ENDPOINTS[(mirrorOffset + i) % OVERPASS_ENDPOINTS.length];
