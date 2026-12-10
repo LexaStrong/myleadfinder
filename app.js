@@ -95,7 +95,15 @@
 
   const STATUSES = ['New', 'Contacted', 'Replied', 'Not interested', 'Won'];
   const STORE_KEY = 'leadfinder:v1';
-  const DEFAULT_TPL = "Hi {name}, I noticed your business doesn't have a website yet. Customers searching for {category} in {location} often can't find a site to call, book, or learn about your services. I build simple, mobile-friendly websites quickly and affordably. Would you be open to a short chat this week?";
+  const GEO_CACHE_KEY = 'leadfinder:geo:v1';
+  const GEO_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  const CUSTOM_NICHE = '__custom_niche';
+  const PITCH_ANGLES = {
+    whatsapp: "Hi {name}, I noticed your business doesn't have a website yet. Customers searching for {category} in {location} often can't find a site to call, book, or see your work{reviews}. I build fast, mobile-friendly websites quickly and affordably—open to a quick chat this week?",
+    social: "Hi {name}, I saw your {category} page on social, and noticed you don't have a dedicated website yet. A clean site helps local customers in {location} find you on Google and book directly{reviews}. Would you be open to seeing a quick mockup this week?",
+    call: "Hi, is this {name}? I'm a local web designer—I noticed when people search for {category} in {location}, you don't have a website listed yet. I help businesses get a simple, mobile-ready site live in a few days. Would you like me to send over a quick example?",
+    followup: "Hi {name}, just following up on my note earlier this week. I'd still love to put together a simple, mobile-friendly site for your {category} business in {location} so local customers can find and contact you easily. Let me know if you'd like to take a look."
+  };
 
   const CUSTOM = '__custom';
   const GEO = {
@@ -145,7 +153,10 @@
 
   const $ = id => document.getElementById(id);
   let leads = [];
+  let queuedCities = [];
   let activeFilter = 'without';
+  let activeAngle = 'whatsapp';
+  let templates = { ...PITCH_ANGLES };
 
   // ---------- Niche dropdown ----------
 
@@ -164,22 +175,71 @@
       sel.append(og);
     });
     sel.append(new Option('All niches (slower)', '__all'));
+    sel.append(new Option('Other niche (type below)', CUSTOM_NICHE));
     sel.value = 'hvac';
-    sel.addEventListener('change', updateQueryPreview);
+    sel.addEventListener('change', syncNicheUI);
+    $('customNiche').addEventListener('input', updateQueryPreview);
+    syncNicheUI();
+  }
+
+  function syncNicheUI() {
+    const isCustom = $('niche').value === CUSTOM_NICHE;
+    $('customNiche').hidden = !isCustom;
+    $('customNiche').disabled = !isCustom;
+    if (isCustom) $('customNiche').focus();
+    updateQueryPreview();
   }
 
   function selectedCats() {
     const val = $('niche').value;
     if (val === '__all') return CATS;
+    if (val === CUSTOM_NICHE) {
+      const custom = $('customNiche').value.trim();
+      if (!custom) return [];
+      const match = CATS.find(c =>
+        c.label.toLowerCase() === custom.toLowerCase() ||
+        c.q.toLowerCase() === custom.toLowerCase()
+      );
+      return match ? [match] : [{ id: CUSTOM_NICHE, label: custom, key: '', value: '', q: custom }];
+    }
     const match = CATS.find(c => c.id === val);
     return match ? [match] : [];
   }
 
+  function targetLocations() {
+    if (queuedCities.length) return [...queuedCities];
+    const single = $('loc').value.trim();
+    return single ? [single] : [];
+  }
+
   function currentMapsQuery() {
     const cats = selectedCats();
-    const loc = $('loc').value.trim();
+    const locs = targetLocations();
+    const loc = locs[0] || '';
     const nicheText = cats.length === 1 ? cats[0].q : 'local businesses';
     return loc ? `${nicheText} in ${loc}` : nicheText;
+  }
+
+  function renderCityQueue() {
+    const box = $('cityQueue');
+    box.replaceChildren();
+    box.hidden = !queuedCities.length;
+    queuedCities.forEach(cityName => {
+      const chip = document.createElement('span');
+      chip.className = 'queue-chip';
+      chip.append(document.createTextNode(cityName));
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.setAttribute('aria-label', `Remove ${cityName}`);
+      rm.textContent = '×';
+      rm.addEventListener('click', () => {
+        queuedCities = queuedCities.filter(c => c !== cityName);
+        renderCityQueue();
+        updateQueryPreview();
+      });
+      chip.append(rm);
+      box.append(chip);
+    });
   }
 
   function updateQueryPreview() {
@@ -374,11 +434,36 @@
     return null;
   }
 
+  function readGeoCache(query) {
+    try {
+      const all = JSON.parse(localStorage.getItem(GEO_CACHE_KEY)) || {};
+      const entry = all[query.toLowerCase()];
+      if (entry && Date.now() - entry.ts < GEO_TTL_MS && Number.isFinite(entry.bbox?.south)) {
+        return entry.bbox;
+      }
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  function writeGeoCache(query, bbox) {
+    try {
+      const all = JSON.parse(localStorage.getItem(GEO_CACHE_KEY)) || {};
+      all[query.toLowerCase()] = { bbox, ts: Date.now() };
+      localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(all));
+    } catch { /* ignore */ }
+  }
+
   async function geocode(query) {
+    const cached = readGeoCache(query);
+    if (cached) return cached;
+
     if (hasApiProxy) {
       try {
         const proxied = await geocodeViaProxy(query);
-        if (proxied) return proxied;
+        if (proxied) {
+          writeGeoCache(query, proxied);
+          return proxied;
+        }
       } catch (err) {
         if (err.message.startsWith("Couldn't find")) throw err;
       }
@@ -392,7 +477,9 @@
         if (Array.isArray(data) && data.length) {
           const match = data.find(d => d.class === 'boundary' || d.class === 'place') || data[0];
           const [south, north, west, east] = match.boundingbox.map(Number);
-          return { south, north, west, east, area: (north - south) * (east - west) };
+          const bbox = { south, north, west, east, area: (north - south) * (east - west) };
+          writeGeoCache(query, bbox);
+          return bbox;
         }
       }
     } catch {
@@ -404,6 +491,7 @@
     const pData = await pr.json();
     const bbox = parsePhotonFeatures(pData.features);
     if (!bbox) throw new Error(`Couldn't find "${query}". Add a state or country.`);
+    writeGeoCache(query, bbox);
     return bbox;
   }
 
@@ -613,32 +701,47 @@
 
   // ---------- Google Places (New) ----------
 
-  async function searchGoogle(cat, location, key) {
-    const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': key,
-        'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.userRatingCount'
-      },
-      body: JSON.stringify({ textQuery: `${cat.q} in ${location}`, maxResultCount: 20 })
-    });
-    if (!r.ok) {
-      const text = await r.text();
-      throw new Error(`Google Places error ${r.status}: ${text.slice(0, 160)}`);
+  async function searchGoogle(cat, location, key, onPage) {
+    const out = [];
+    let pageToken = '';
+    for (let page = 0; page < 3; page++) {
+      if (page > 0) {
+        if (onPage) onPage(page + 1);
+        await sleep(1800);
+      }
+      const payload = { textQuery: `${cat.q} in ${location}`, maxResultCount: 20 };
+      if (pageToken) payload.pageToken = pageToken;
+      const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': key,
+          'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.userRatingCount,nextPageToken'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) {
+        const text = await r.text();
+        throw new Error(`Google Places error ${r.status}: ${text.slice(0, 160)}`);
+      }
+      const data = await r.json();
+      (data.places || []).forEach(p => {
+        out.push({
+          name: p.displayName?.text || '',
+          category: cat.label,
+          address: p.formattedAddress || '',
+          phone: p.nationalPhoneNumber || '',
+          website: p.websiteUri || '',
+          instagram: '',
+          source: 'Google Places',
+          reviews: p.userRatingCount ?? '',
+          mapsUrl: p.googleMapsUri || ''
+        });
+      });
+      if (!data.nextPageToken) break;
+      pageToken = data.nextPageToken;
     }
-    const data = await r.json();
-    return (data.places || []).map(p => ({
-      name: p.displayName?.text || '',
-      category: cat.label,
-      address: p.formattedAddress || '',
-      phone: p.nationalPhoneNumber || '',
-      website: p.websiteUri || '',
-      instagram: '',
-      source: 'Google Places',
-      reviews: p.userRatingCount ?? '',
-      mapsUrl: p.googleMapsUri || ''
-    }));
+    return out;
   }
 
   // ---------- CSV Import (Outscraper / PhantomBuster) ----------
@@ -765,13 +868,16 @@
   $('f').addEventListener('submit', async e => {
     e.preventDefault();
     const cats = selectedCats();
-    const loc = $('loc').value.trim();
+    const locs = targetLocations();
     const source = $('source').value;
     const key = $('gkey').value.trim();
 
     if (source !== 'csv') {
-      if (!cats.length) return setStatus('Pick a business niche first.', true);
-      if (!loc) return setStatus('Choose a continent, country, and city first.', true);
+      if (!cats.length) return setStatus('Pick or type a business niche first.', true);
+      if (!locs.length) return setStatus('Choose a continent, country, and city first.', true);
+      if (source === 'osm' && cats.some(c => c.id === CUSTOM_NICHE)) {
+        return setStatus('Custom niches require Google Places or CSV Import (OpenStreetMap needs a preset niche).', true);
+      }
       if (source === 'google' && !key) return setStatus('Enter your Google API key.', true);
     }
 
@@ -789,29 +895,38 @@
         if (!raw) throw new Error('Upload or paste an Outscraper / PhantomBuster CSV first.');
         found = importCSVText(raw);
       } else if (source === 'osm') {
-        setStatus('Looking up location…');
-        const bbox = await geocode(loc);
-        found = await searchOSM(bbox, cats, (done, total, count) => {
-          setStatus(total > 1
-            ? `Querying OpenStreetMap (${done}/${total} regions · ${count} found)…`
-            : 'Querying OpenStreetMap…');
-        });
+        for (let idx = 0; idx < locs.length; idx++) {
+          const loc = locs[idx];
+          setStatus(locs.length > 1 ? `Looking up ${loc} (${idx + 1}/${locs.length})…` : 'Looking up location…');
+          const bbox = await geocode(loc);
+          const cityHits = await searchOSM(bbox, cats, (done, total, count) => {
+            const prefix = locs.length > 1 ? `${loc} · ` : '';
+            setStatus(total > 1
+              ? `Querying OpenStreetMap (${prefix}${done}/${total} regions · ${found.length + count} found)…`
+              : `Querying OpenStreetMap${locs.length > 1 ? ` (${loc})` : ''}…`);
+          });
+          found.push(...cityHits);
+        }
       } else {
-        for (const c of cats) {
-          setStatus(`Searching Google Places: ${c.label}…`);
-          try {
-            found.push(...await searchGoogle(c, loc, key));
-          } catch (err) {
-            errors.push(err.message);
+        for (const loc of locs) {
+          for (const c of cats) {
+            setStatus(`Searching Google Places: ${c.label} in ${loc}…`);
+            try {
+              found.push(...await searchGoogle(c, loc, key, p => setStatus(`Searching Google Places: ${c.label} in ${loc} (page ${p})…`)));
+            } catch (err) {
+              errors.push(err.message);
+            }
           }
         }
       }
 
       leads = dedupe(found);
       applySaved();
+      saveState();
       render();
-      const noSite = leads.filter(l => !l.website).length;
-      setStatus(`${leads.length} businesses loaded · ${noSite} with website = empty.`);
+      const noRealSite = leads.filter(l => !hasRealWebsite(l)).length;
+      const topCount = leads.filter(isTopPick).length;
+      setStatus(`${leads.length} businesses loaded · ${noRealSite} without real website · ${topCount} top picks.`);
       if (errors.length) setStatus(errors[0], true);
     } catch (err) {
       setStatus(err.message, true);
@@ -820,27 +935,80 @@
     }
   });
 
-  // ---------- Rendering ----------
+  // ---------- Scoring & Rendering ----------
+
+  const SOCIAL_HOSTS = /(?:^|\.)(instagram\.com|facebook\.com|fb\.com|m\.facebook\.com|tiktok\.com|linktr\.ee|wa\.me|whatsapp\.com|yelp\.com|yellowpages\.com|twitter\.com|x\.com|linkedin\.com|youtube\.com)$/i;
+
+  function safeUrl(s) {
+    return /^https?:\/\//i.test(s) ? s : 'https://' + s;
+  }
+
+  function isSocialOnlyUrl(url) {
+    if (!url) return false;
+    try {
+      const host = new URL(safeUrl(url)).hostname;
+      return SOCIAL_HOSTS.test(host);
+    } catch {
+      return false;
+    }
+  }
+
+  function hasRealWebsite(lead) {
+    return Boolean(lead.website) && !isSocialOnlyUrl(lead.website);
+  }
+
+  function isReachable(lead) {
+    return Boolean((lead.phone || '').trim() || (lead.instagram || '').trim());
+  }
+
+  function scoreLead(lead) {
+    let score = 0;
+    if (!lead.website) score += 35;
+    else if (isSocialOnlyUrl(lead.website)) score += 30;
+    const digits = (lead.phone || '').replace(/\D+/g, '');
+    if (digits.length >= 7) score += 25;
+    else if (lead.phone) score += 15;
+    if (lead.instagram) score += 10;
+    const rev = Number(lead.reviews) || 0;
+    if (rev >= 20) score += 20;
+    else if (rev >= 5) score += 15;
+    else if (rev >= 1) score += 8;
+    if (lead.address && lead.address.length > 8) score += 10;
+    return Math.min(100, score);
+  }
+
+  function isTopPick(lead) {
+    return !hasRealWebsite(lead) && isReachable(lead) && scoreLead(lead) >= 65;
+  }
 
   function matchesResultFilter(l) {
-    if (activeFilter === 'with') return Boolean(l.website);
-    if (activeFilter === 'without') return !l.website;
+    if (activeFilter === 'with') return hasRealWebsite(l);
+    if (activeFilter === 'without') return !hasRealWebsite(l);
     if (activeFilter === 'new') return l.status === 'New';
+    if (activeFilter === 'top') return isTopPick(l);
     return true;
   }
 
   function visibleLeads() {
     const q = $('q').value.trim().toLowerCase();
     const st = $('fStatus').value;
-    return leads.filter(l =>
+    const reachOnly = $('reachableOnly').checked;
+    const sortBy = $('sortBy').value;
+
+    const list = leads.filter(l =>
       matchesResultFilter(l) &&
+      (!reachOnly || isReachable(l)) &&
       (!st || l.status === st) &&
       (!q || `${l.name} ${l.category} ${l.address}`.toLowerCase().includes(q))
     );
-  }
 
-  function safeUrl(s) {
-    return /^https?:\/\//i.test(s) ? s : 'https://' + s;
+    list.sort((a, b) => {
+      if (sortBy === 'reviews') return (Number(b.reviews) || 0) - (Number(a.reviews) || 0);
+      if (sortBy === 'name') return a.name.localeCompare(b.name);
+      const sd = scoreLead(b) - scoreLead(a);
+      return sd !== 0 ? sd : (Number(b.reviews) || 0) - (Number(a.reviews) || 0);
+    });
+    return list;
   }
 
   function whatsappUrl(lead) {
@@ -882,12 +1050,19 @@
     const tr = document.createElement('tr');
 
     const nameTd = cell(lead.name, 'name');
+    const score = scoreLead(lead);
+    const badge = document.createElement('span');
+    badge.className = isTopPick(lead) ? 'pick-badge top' : 'pick-badge';
+    badge.title = 'Pick quality score (0–100)';
+    badge.textContent = isTopPick(lead) ? `Top · ${score}` : String(score);
+    nameTd.append(badge);
+
     const typeText = lead.category + (lead.reviews !== '' ? ` · ${lead.reviews} reviews` : '');
     const typeTd = cell(typeText, 'subcell');
     const addrTd = cell(lead.address, 'subcell');
 
     const webTd = document.createElement('td');
-    if (lead.website) {
+    if (hasRealWebsite(lead)) {
       const a = document.createElement('a');
       a.href = safeUrl(lead.website);
       a.textContent = lead.website;
@@ -895,11 +1070,19 @@
       a.rel = 'noopener noreferrer';
       a.style.color = 'var(--ink)';
       webTd.append(a);
+    } else if (isSocialOnlyUrl(lead.website)) {
+      const a = document.createElement('a');
+      a.className = 'badge social-site';
+      a.href = safeUrl(lead.website);
+      a.textContent = 'Social only';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      webTd.append(a);
     } else {
-      const badge = document.createElement('span');
-      badge.className = 'badge empty-site';
-      badge.textContent = 'None listed';
-      webTd.append(badge);
+      const sBadge = document.createElement('span');
+      sBadge.className = 'badge empty-site';
+      sBadge.textContent = 'None listed';
+      webTd.append(sBadge);
     }
 
     const contactTd = document.createElement('td');
@@ -942,12 +1125,27 @@
     notesTd.append(note);
 
     const pitchTd = document.createElement('td');
+    const pitchWrap = document.createElement('div');
+    pitchWrap.className = 'pitch-cell';
     const pitch = document.createElement('button');
     pitch.type = 'button';
     pitch.className = 'mini-btn';
     pitch.textContent = 'Copy pitch';
     pitch.addEventListener('click', () => copyText(fillTemplate(lead), `Pitch copied for ${lead.name}.`));
-    pitchTd.append(pitch);
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'dismiss-btn';
+    dismiss.title = 'Remove from list';
+    dismiss.setAttribute('aria-label', `Remove ${lead.name}`);
+    dismiss.textContent = '×';
+    dismiss.addEventListener('click', () => {
+      leads = leads.filter(x => x !== lead);
+      saveState();
+      updateStats();
+      render();
+    });
+    pitchWrap.append(pitch, dismiss);
+    pitchTd.append(pitchWrap);
 
     tr.append(nameTd, typeTd, addrTd, webTd, contactTd, statusTd, notesTd, pitchTd);
     return tr;
@@ -958,6 +1156,8 @@
     tbody.replaceChildren();
     const rows = visibleLeads();
     rows.forEach(l => tbody.append(rowFor(l)));
+
+    $('clearLeadsBtn').hidden = !leads.length;
 
     const empty = $('empty');
     if (!leads.length) {
@@ -986,9 +1186,29 @@
     const state = loadState();
     state.items = state.items || {};
     leads.forEach(l => { state.items[leadKey(l)] = { status: l.status, notes: l.notes || '' }; });
-    state.template = $('tpl').value;
+    state.leads = leads.slice(0, 1500);
+    templates[activeAngle] = $('tpl').value;
+    state.templates = templates;
+    state.activeAngle = activeAngle;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
     catch { /* storage blocked: keep working in memory */ }
+  }
+
+  function restoreSavedState() {
+    const state = loadState();
+    if (state.templates && typeof state.templates === 'object') {
+      templates = { ...PITCH_ANGLES, ...state.templates };
+    } else if (state.template) {
+      templates.whatsapp = state.template;
+    }
+    if (state.activeAngle && templates[state.activeAngle]) {
+      activeAngle = state.activeAngle;
+    }
+    setPitchAngle(activeAngle, false);
+    if (Array.isArray(state.leads) && state.leads.length) {
+      leads = state.leads;
+      applySaved();
+    }
   }
 
   function applySaved() {
@@ -1005,10 +1225,12 @@
 
   function fillTemplate(l) {
     const area = l.source === 'CSV Import' && l.address ? l.address : ($('loc').value.trim() || l.address || 'your area');
+    const revNote = Number(l.reviews) > 0 ? ` (especially with ${l.reviews} reviews)` : '';
     return $('tpl').value
       .replaceAll('{name}', l.name)
       .replaceAll('{category}', (l.category || 'business').toLowerCase())
-      .replaceAll('{location}', area);
+      .replaceAll('{location}', area)
+      .replaceAll('{reviews}', revNote);
   }
 
   function copyText(text, okMsg) {
@@ -1038,15 +1260,17 @@
 
   function updateStats() {
     const count = s => leads.filter(l => l.status === s).length;
-    const withSite = leads.filter(l => Boolean(l.website)).length;
+    const withSite = leads.filter(hasRealWebsite).length;
     const withoutSite = leads.length - withSite;
     const newCount = count('New');
+    const topCount = leads.filter(isTopPick).length;
 
     const counts = {
       all: leads.length,
       with: withSite,
       without: withoutSite,
-      new: newCount
+      new: newCount,
+      top: topCount
     };
     document.querySelectorAll('#resultFilter .count').forEach(el => {
       const key = el.dataset.count;
@@ -1055,8 +1279,8 @@
 
     const items = [
       ['Loaded', leads.length],
-      ['Website = empty', withoutSite],
-      ['New', newCount],
+      ['No real site', withoutSite],
+      ['Top picks', topCount],
       ['Contacted', count('Contacted')],
       ['Replied / Won', count('Replied') + count('Won')]
     ];
@@ -1085,7 +1309,42 @@
     render();
   }
 
+  function setPitchAngle(angle, persist = true) {
+    if (!templates[angle]) return;
+    activeAngle = angle;
+    $('tpl').value = templates[angle];
+    $('pitchAngles').querySelectorAll('.filter-pill').forEach(btn => {
+      const on = btn.dataset.angle === angle;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+    if (persist) {
+      saveState();
+      render();
+    }
+  }
+
+  function buildCsvString() {
+    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Name', 'Score', 'Niche', 'Address', 'Phone', 'Website', 'Instagram', 'Outreach status', 'Notes', 'Source', 'Reviews', 'Link'];
+    const lines = visibleLeads().map(l =>
+      [l.name, scoreLead(l), l.category, l.address, l.phone, l.website, l.instagram, l.status, l.notes, l.source, l.reviews, l.mapsUrl].map(esc).join(',')
+    );
+    return [header.map(esc).join(','), ...lines].join('\n');
+  }
+
   // ---------- Events & Export ----------
+
+  $('addCityBtn').addEventListener('click', () => {
+    const city = $('loc').value.trim();
+    if (!city) return setStatus('Select or type a city before adding it to the queue.', true);
+    if (!queuedCities.includes(city)) {
+      queuedCities.push(city);
+      renderCityQueue();
+      updateQueryPreview();
+      setStatus(`Queued ${city} (${queuedCities.length} ${queuedCities.length === 1 ? 'city' : 'cities'} in queue).`);
+    }
+  });
 
   $('copyQueryBtn').addEventListener('click', () => {
     const q = currentMapsQuery();
@@ -1097,6 +1356,13 @@
     if (btn?.dataset.filter) setResultFilter(btn.dataset.filter);
   });
 
+  $('pitchAngles').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-pill');
+    if (btn?.dataset.angle) setPitchAngle(btn.dataset.angle);
+  });
+
+  $('reachableOnly').addEventListener('change', render);
+  $('sortBy').addEventListener('change', render);
   $('q').addEventListener('input', render);
   $('fStatus').addEventListener('change', () => {
     if ($('fStatus').value && activeFilter === 'new' && $('fStatus').value !== 'New') {
@@ -1105,17 +1371,30 @@
     }
     render();
   });
-  $('tpl').value = loadState().template || DEFAULT_TPL;
-  $('tpl').addEventListener('input', saveState);
+  $('tpl').addEventListener('input', () => {
+    saveState();
+    render();
+  });
+
+  $('downloadCsvBtn').addEventListener('click', () => {
+    const csv = buildCsvString();
+    const nicheSlug = ($('niche').value || 'leads').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    const locSlug = (targetLocations()[0] || 'export').split(',')[0].trim().replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `leads-${nicheSlug}-${locSlug}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setStatus('Downloaded filtered CSV.');
+  });
 
   $('csvBtn').addEventListener('click', () => {
     const ta = $('csv');
-    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const header = ['Name', 'Niche', 'Address', 'Phone', 'Website', 'Instagram', 'Outreach status', 'Notes', 'Source', 'Reviews', 'Link'];
-    const lines = visibleLeads().map(l =>
-      [l.name, l.category, l.address, l.phone, l.website, l.instagram, l.status, l.notes, l.source, l.reviews, l.mapsUrl].map(esc).join(',')
-    );
-    ta.value = [header.map(esc).join(','), ...lines].join('\n');
+    ta.value = buildCsvString();
     ta.hidden = false;
     $('selBtn').hidden = false;
     ta.focus();
@@ -1126,9 +1405,18 @@
     copyText($('csv').value, 'Filtered CSV copied to clipboard.');
   });
 
+  $('clearLeadsBtn').addEventListener('click', () => {
+    leads = [];
+    saveState();
+    updateStats();
+    render();
+    setStatus('Cleared lead list.');
+  });
+
   initNiches();
   initGeo();
   syncSourceUI();
+  restoreSavedState();
   updateStats();
   render();
 })();
